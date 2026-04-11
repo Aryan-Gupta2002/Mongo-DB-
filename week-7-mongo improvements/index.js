@@ -6,16 +6,19 @@ const JWT_SECRET = "";
 const db = require('./db');
 const { mongoose } = require('mongoose');
 mongoose.connect("connection string");
+const bcrypt = require('bcrypt'); 
 app.use(express.json());
 
 app.post('/signup',async function(req,res){
     const email = req.body.email;
     const password = req.body.password;
     const name = req.body.name;
+    const hashedPass = await bcrypt.hash(password,5);
+    console.log(hashedPass);
     
     await db.userModel.create({
         email:email,
-        password:password,
+        password:hashedPass,
         name:name
     })
     res.json({
@@ -27,17 +30,23 @@ app.post('/signin',async function(req,res){
     const email = req.body.email;
     const password = req.body.password;
 
-    const user = await db.userModel.findOne({
+    const response = await db.userModel.findOne({
         email:email,
-        password:password
     });
-    console.log(user);
-    if(user){
+    if(!response){
+        res.status(403).json({
+            msg:"You are entering wrong credentials"
+        })
+    return;
+    }
+    const passwordMatch = await bcrypt.compare(password,response.password);
+
+    if(passwordMatch){
         const token = jwt.sign({
             // in this case we are not passing username for unique identification.
             // We are passing user's id (_id) which was in the Compass database of User's collection
             // _id is not a string but an object so we must first convert it to string
-            id : user._id.toString()
+            id : response._id.toString()
         },JWT_SECRET);
         res.json({
             token:token
