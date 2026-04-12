@@ -29,7 +29,8 @@ app.post('/signup',async function(req,res){
     const parsedData = requiredInputBody.safeParse(req.body);   // it returns two outputs. We can destructure the O/P also.
     if(!parsedData.success){
         res.json({
-            msg:"Input is not in correct format"
+            msg:"Input is not in correct format",
+            error:parsedData.error
         })
         return;
     }
