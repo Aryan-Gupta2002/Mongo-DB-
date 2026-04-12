@@ -4,7 +4,7 @@ const ObjectId = mongoose.ObjectId; // ObjectId is more of a datastructure.
 
 // Defining Schema 1
 const User = new Schema({
-    email : String,
+    email : {type:String,unique:true},
     password : String,
     name : String
 })

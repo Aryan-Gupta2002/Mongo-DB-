@@ -7,23 +7,54 @@ const db = require('./db');
 const { mongoose } = require('mongoose');
 mongoose.connect("connection string");
 const bcrypt = require('bcrypt'); 
+const {z} = require('zod'); 
 app.use(express.json());
 
 app.post('/signup',async function(req,res){
+    // Input Validation is required
+    // Example of input we want from request body
+    // {
+    //     email:String,
+    //     password:String,
+    //     name:String
+    // }
+    // Step1: -- we pass this expected schema to zod object for validation
+    const requiredInputBody = z.object({
+        email:z.string().email().min(3).max(30),
+        password:z.string().min(5).max(20),
+        name:z.string().min(3).max(30)
+    })
+    // Step2: -- Parsing the object
+    // const parsedData = requiredInputBody.parse(req.body);        // OR
+    const parsedData = requiredInputBody.safeParse(req.body);   // it returns two outputs. We can destructure the O/P also.
+    if(!parsedData.success){
+        res.json({
+            msg:"Input is not in correct format"
+        })
+        return;
+    }
     const email = req.body.email;
     const password = req.body.password;
     const name = req.body.name;
-    const hashedPass = await bcrypt.hash(password,5);
-    console.log(hashedPass);
-    
-    await db.userModel.create({
-        email:email,
-        password:hashedPass,
-        name:name
-    })
-    res.json({
-        msg:"You are signed up"
-    })
+    let errCaught = false;
+    try{
+        const hashedPass = await bcrypt.hash(password,5);
+        await db.userModel.create({
+            email:email,
+            password:hashedPass,
+            name:name
+        })
+    }catch(e){
+        res.json({
+            msg:"User already exists"
+        });
+        errCaught = true;
+    }
+    if(!errCaught){
+        res.json({
+            msg:"You are signed up"
+        })
+    }
 });
 
 app.post('/signin',async function(req,res){
@@ -52,7 +83,7 @@ app.post('/signin',async function(req,res){
             token:token
         });
     }else{
-        res.status(403).json({
+        res.status(403).json({ 
             msg:"You are entering wrong credentials"
         })
     }
